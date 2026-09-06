@@ -1,9 +1,15 @@
-pandas
-numpy
-matplotlib
-seaborn
-scikit-learn
-textblob
-wordcloud
-nrclex
-jupyter
+# Pinned-by-minimum runtime dependencies, kept in sync with pyproject.toml.
+#
+# Preferred install (gives you the CLI and the optional extras):
+#     pip install -e ".[viz,dev]"
+#
+# This file is the plain-pip fallback and covers the core pipeline only.
+# For plots add matplotlib/seaborn/wordcloud; for the transformer backend see
+# the "transformers" extra in pyproject.toml.
+
+pandas>=2.0
+numpy>=1.24
+scikit-learn>=1.3
+textblob>=0.17
+nrclex>=4.0
+joblib>=1.3

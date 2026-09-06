@@ -1,6 +1,25 @@
+# Python
 __pycache__/
-*.pyc
-.ipynb_checkpoints/
+*.py[cod]
+*.egg-info/
+build/
+dist/
 .venv/
 venv/
+env/
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# Generated outputs
 sentiment_results.csv
+*.joblib
+docs/metrics.md
+
+# Downloaded datasets. scripts/fetch_real_dataset.py regenerates these;
+# they are third-party data and do not belong in this repo's history.
+data/

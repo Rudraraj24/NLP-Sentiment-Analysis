@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install package and dev dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Download TextBlob corpora
+        run: python -m textblob.download_corpora
+
+      - name: Lint
+        run: ruff check src tests scripts
+
+      - name: Run tests
+        # The transformer tests are deselected: they download ~500 MB of model
+        # weights from the HuggingFace Hub, which would make the build slow and
+        # dependent on Hub availability. Run them locally with `pytest -m slow`.
+        run: pytest -m "not slow" --cov=budget_sentiment --cov-report=term-missing
+
+  notebook:
+    name: Notebook executes
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install package with viz and notebook extras
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[viz,notebook]"
+
+      - name: Download TextBlob corpora
+        run: python -m textblob.download_corpora
+
+      - name: Check the notebook is in sync with its generator
+        run: python scripts/check_notebook_sync.py
+
+      - name: Execute the notebook
+        # Writes to stdout rather than in place: this job verifies the notebook
+        # still runs end to end, it does not update the committed outputs.
+        # The transformer cell self-skips because the extra is not installed.
+        working-directory: notebooks
+        run: |
+          jupyter nbconvert --to notebook --execute --stdout \
+            --ExecutePreprocessor.timeout=600 walkthrough.ipynb > /dev/null
